@@ -9,22 +9,27 @@ export async function loginWithPin(pin: string): Promise<{ error: string } | voi
     return { error: "PIN inválido" };
   }
 
-  const supabase = createServiceClient();
-  const { data, error } = await supabase
-    .from("merchants")
-    .select("id")
-    .eq("pin_code", pin)
-    .limit(1)
-    .maybeSingle();
+  let merchantId: string;
+  try {
+    const supabase = createServiceClient();
+    const { data, error } = await supabase
+      .from("merchants")
+      .select("id")
+      .eq("pin_code", pin)
+      .limit(1)
+      .maybeSingle();
 
-  if (error) {
-    return { error: "Erro ao verificar PIN. Tente novamente." };
+    if (error) {
+      return { error: "Erro ao verificar PIN. Tente novamente." };
+    }
+    if (!data) {
+      return { error: "PIN incorreto" };
+    }
+    merchantId = data.id;
+  } catch {
+    return { error: "Supabase não configurado. Verifique as variáveis de ambiente." };
   }
 
-  if (!data) {
-    return { error: "PIN incorreto" };
-  }
-
-  createSession(data.id);
+  createSession(merchantId);
   redirect("/pos");
 }
