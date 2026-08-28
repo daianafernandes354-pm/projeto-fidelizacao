@@ -35,6 +35,42 @@ server-side service role key; nothing is exposed to the browser).
 3. `npm install`
 4. `npm run dev`
 
+## Canil — Clinical Triage App
+
+A second, independent app lives in this same Next.js project at **`/canil`**:
+a clinical triage / execution board for a dog daycare or kennel, unrelated to
+the loyalty POS above (separate routes, separate data, no shared auth).
+
+### Flow
+
+1. **`/canil`** — Painel: every dog with a high-contrast triage tag (Verde
+   "Sociável", Amarelo "Atenção", Vermelho "Reativo"), search/filter, and
+   whether it's currently checked in. **Novo cão** registers a dog.
+2. **`/canil/caes/[id]`** — Dog profile (editable), check-in (opens a
+   `daily_stays` row), the day's care tasks (medication/diet/handling) with
+   an add-task form, and a guarded **check-out**: if any task is still
+   pending it requires a `checkout_override_reason` before letting staff
+   check the dog out anyway.
+3. **`/canil/execucao`** — Execution feed: every pending task across all
+   checked-in dogs, sorted by time, flagged **Atrasado** once past
+   `scheduled_time + tolerance_minutes`, with one-tap Concluir/Pular. Built
+   for tablets in the yard; the board and dog profile scale up for desktop
+   reception use.
+
+### Data model
+
+See `supabase/kennel_schema.sql` — `dogs`, `daily_stays`, `care_tasks`, RLS
+enabled on every table (server-only access via the same service role key as
+the POS app above).
+
+### Storage fallback
+
+If `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` aren't set, the
+kennel app runs on an in-memory mock store (seeded with a few example dogs)
+so it works out of the box — data resets whenever the server restarts. Once
+those env vars are set (same ones the POS app uses) it switches to Supabase
+automatically; run `supabase/kennel_schema.sql` on that project first.
+
 ## Notes
 
 - Stays on Next.js 14.2.x (latest patch) per the spec's "Next.js 14+"
